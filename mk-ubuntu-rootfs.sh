@@ -153,6 +153,25 @@ elif [ -e "/usr/lib/aarch64-linux-gnu/dri" ]; then
 	rm -f /etc/profile.d/qt.sh 2>/dev/null || true
 fi
 
+if [ ! -L /etc/hosts ]; then
+	_hname="$(tr -d '\r\n' < /etc/hostname 2>/dev/null || true)"
+	if [ -z "${_hname}" ]; then
+		_hname="ubuntu-lite"
+		printf '%s\n' "${_hname}" > /etc/hostname
+	fi
+	[ -f /etc/hosts ] || : > /etc/hosts
+	[ ! -s /etc/hosts ] || [ -z "$(tail -c 1 /etc/hosts)" ] || printf '\n' >> /etc/hosts
+	awk '{ sub(/#.*/, ""); if ($1 == "127.0.0.1") for (i = 2; i <= NF; i++) if ($i == "localhost") f = 1 } END { exit !f }' /etc/hosts \
+		|| printf '127.0.0.1\tlocalhost\n' >> /etc/hosts
+	if [ "${_hname}" != "localhost" ]; then
+		awk -v h="${_hname}" '{ sub(/#.*/, ""); if ($1 == "127.0.1.1") for (i = 2; i <= NF; i++) if ($i == h) f = 1 } END { exit !f }' /etc/hosts \
+			|| printf '127.0.1.1\t%s\n' "${_hname}" >> /etc/hosts
+	fi
+	awk '{ sub(/#.*/, ""); if ($1 == "::1") for (i = 2; i <= NF; i++) if ($i == "localhost") f = 1 } END { exit !f }' /etc/hosts \
+		|| printf '::1\tlocalhost ip6-localhost ip6-loopback\n' >> /etc/hosts
+	chmod 0644 /etc/hosts
+fi
+
 rm -rf /var/lib/apt/lists/*
 rm -rf /var/cache/
 rm -rf /packages/ 2>/dev/null || true
