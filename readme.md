@@ -2,6 +2,19 @@
 
 在 **arm64 / armhf（ubuntu-ports）** 上从官方 **ubuntu-base** 构建 **Ubuntu 22.04 LTS（Jammy）** 与 **24.04 LTS（Noble）** 的 **lite（无桌面）** rootfs，合并 `overlay/` 后可生成 `ubuntu-rootfs.ext4`。
 
+## Desktop 显示会话
+
+在 Ubuntu 仓库根目录运行 `DESKTOP=1 ARCH=arm64 docker/build-rootfs-buildx.sh 24.04` 构建 Noble Desktop。默认会话为 Weston，按需启动 Xwayland。原生 X11 会话在 tty7 上以独立用户启动 Xorg、Xfce 和 xfwm4。
+
+以 root 从串口或 SSH 选择下次启动的会话。`opentina-display-session status` 显示本次启动所选的会话和下次启动的选择。
+
+| 下次启动的会话 | 命令 |
+| --- | --- |
+| 原生 Xorg 和 Xfce | `opentina-display-session x11` |
+| Weston 和 kiosk | `opentina-display-session wayland` |
+
+在 A733 上执行 `systemctl poweroff`，等待系统关机后重新上电。在 Xfce 终端执行 `glxinfo -B` 检查实际渲染器。执行 `xprop -root _NET_SUPPORTING_WM_CHECK` 获取窗口 ID，再执行 `xprop -id <ID> _NET_WM_NAME` 确认窗口管理器为 Xfwm4。若原生会话启动失败，从串口执行 `journalctl -b -u opentina-x11` 查看日志。
+
 ## 推荐：Docker 内构建
 
 宿主机只需 **Docker**（不必本机装全量 qemu / 交叉 chroot 依赖）。**不需要 Docker Buildx。**

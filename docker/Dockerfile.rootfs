@@ -77,6 +77,9 @@ RUN set -eux; \
         apt-get -y update; \
         apt-get -y install --no-install-recommends \
             weston seatd xwayland \
+            xserver-xorg-core xserver-xorg-input-libinput xinit xauth x11-utils \
+            xfce4-session xfwm4 xfce4-panel xfdesktop4 xfce4-settings xfce4-terminal \
+            libpam-systemd dbus-daemon \
             libgl1-mesa-dri libegl-mesa0 libglx-mesa0 libgbm1 \
             mesa-libgallium mesa-vulkan-drivers mesa-utils \
             vulkan-tools glmark2-es2-wayland \
@@ -153,12 +156,15 @@ COPY overlay/ /
 
 # HMI overlay. Staged rather than copied straight to / so that a lite image
 # does not carry compositor units and demo assets it will never start.
+# The desktop overlay provides Weston and native Xorg/Xfce sessions.
 COPY overlay-desktop/ /.opentina-desktop/
 RUN set -eux; \
     if [ "${DESKTOP}" = "1" ]; then \
         cp -a /.opentina-desktop/. /; \
         chmod 0755 /usr/bin/opentina-hmi-check \
             /usr/share/opentina/demo/gst-scenarios.sh; \
+        useradd --create-home --user-group --groups video,render --shell /bin/sh opentina-x11; \
+        systemctl enable opentina-display-boot.service opentina-x11.service; \
         systemctl enable seatd.service; \
         systemctl enable opentina-weston.service; \
         systemctl enable opentina-kiosk.service; \
