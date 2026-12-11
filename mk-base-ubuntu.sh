@@ -136,6 +136,17 @@ IEOF
 
 sed -i '/pam_securetty.so/s/^/# /g' /etc/pam.d/login 2>/dev/null || true
 echo ubuntu-lite > /etc/hostname
+if [ ! -L /etc/hosts ]; then
+	[ -f /etc/hosts ] || : > /etc/hosts
+	[ ! -s /etc/hosts ] || [ -z "$(tail -c 1 /etc/hosts)" ] || printf '\n' >> /etc/hosts
+	awk '{ sub(/#.*/, ""); if ($1 == "127.0.0.1") for (i = 2; i <= NF; i++) if ($i == "localhost") f = 1 } END { exit !f }' /etc/hosts \
+		|| printf '127.0.0.1\tlocalhost\n' >> /etc/hosts
+	awk '{ sub(/#.*/, ""); if ($1 == "127.0.1.1") for (i = 2; i <= NF; i++) if ($i == "ubuntu-lite") f = 1 } END { exit !f }' /etc/hosts \
+		|| printf '127.0.1.1\tubuntu-lite\n' >> /etc/hosts
+	awk '{ sub(/#.*/, ""); if ($1 == "::1") for (i = 2; i <= NF; i++) if ($i == "localhost") f = 1 } END { exit !f }' /etc/hosts \
+		|| printf '::1\tlocalhost ip6-localhost ip6-loopback\n' >> /etc/hosts
+	chmod 0644 /etc/hosts
+fi
 ln -sf /usr/share/zoneinfo/Asia/Shanghai /etc/localtime
 
 groupadd -f --system cvi 2>/dev/null || true
