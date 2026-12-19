@@ -94,6 +94,8 @@ fi
 
 echo -e "\033[47;36m chroot finalization \033[0m"
 runroot mount -o bind /dev "${TARGET_ROOTFS_DIR}/dev"
+# Keep chroot submounts under /dev from propagating to the host.
+runroot mount --make-private "${TARGET_ROOTFS_DIR}/dev"
 
 cat <<'EOF' | runroot chroot "${TARGET_ROOTFS_DIR}" bash -se
 set -e
