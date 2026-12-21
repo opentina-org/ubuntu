@@ -61,13 +61,17 @@ RUN set -eux; \
 #     On arm64, Chromium comes from the OpenTina release .deb (with EGL OpenGL
 #     ES 3.0 -> 2.0 fallback for Mesa Zink); other architectures fall back to
 #     the xtradeb PPA (ubuntu's own chromium-browser is a snap shim).
-#     Mesa from the kisak-mesa PPA: noble ships 25.2, and the A733 PowerVR
+#     Default Mesa from the kisak-mesa PPA: noble ships 25.2, and the A733 PowerVR
 #     BXM-4-64 is only known to Mesa >= 25.3. The PPA is left at its default
 #     priority rather than pinned to mesa alone -- it also carries libdrm, llvm
 #     and spirv-llvm-translator, which that Mesa needs.
 ARG CHROMIUM_DEB_URL="https://github.com/opentina-org/chromium/releases/download/v156.0.8078.79-1%2Bopentina1/chromium_156.0.8078.79-1+opentina1_arm64.deb"
 ARG CHROMIUM_DEB_SHA256="78e833c1312f62f7997a27ea28d4b13329270992c7953a8fcd52a9997633e454"
-RUN set -eux; \
+ARG MESA_DEBS_TAR_URL=""
+ARG MESA_DEBS_TAR_SHA256=""
+RUN --mount=type=bind,source=.mesa-staging,target=/run/mesa \
+    --mount=type=bind,source=docker/install-mesa.sh,target=/run/install-mesa.sh \
+    set -eu; \
     if [ "${DESKTOP}" = "1" ]; then \
         install -d /etc/apt/keyrings; \
         use_opentina_chromium=0; \
@@ -79,11 +83,16 @@ RUN set -eux; \
             echo "deb [signed-by=/etc/apt/keyrings/xtradeb.gpg] https://ppa.launchpadcontent.net/xtradeb/apps/ubuntu ${SUITE} main" \
                 > /etc/apt/sources.list.d/xtradeb-chromium.list; \
         fi; \
-        curl -fsSL "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xEB8B81E14DA65431D7504EA8F63F0F2B90935439" \
-            | gpg --dearmor -o /etc/apt/keyrings/kisak.gpg; \
-        echo "deb [signed-by=/etc/apt/keyrings/kisak.gpg] https://ppa.launchpadcontent.net/kisak/kisak-mesa/ubuntu ${SUITE} main" \
-            > /etc/apt/sources.list.d/kisak-mesa.list; \
+        if [ -z "${MESA_DEBS_TAR_URL}" ]; then \
+            curl -fsSL "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xEB8B81E14DA65431D7504EA8F63F0F2B90935439" \
+                | gpg --dearmor -o /etc/apt/keyrings/kisak.gpg; \
+            echo "deb [signed-by=/etc/apt/keyrings/kisak.gpg] https://ppa.launchpadcontent.net/kisak/kisak-mesa/ubuntu ${SUITE} main" \
+                > /etc/apt/sources.list.d/kisak-mesa.list; \
+        fi; \
         apt-get -y update; \
+        if [ -n "${MESA_DEBS_TAR_URL}" ]; then \
+            sh /run/install-mesa.sh; \
+        fi; \
         apt-get -y install --no-install-recommends \
             weston seatd xwayland \
             libgl1-mesa-dri libegl-mesa0 libglx-mesa0 libgbm1 \
