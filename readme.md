@@ -98,6 +98,16 @@ $OPENTINA_OEM_DIR/
 
 板级默认目录 `configs/<板>/oem/` 的选取规则见上一级 `../../README.md`。
 
+## A733 桌面可选 Mesa 包
+
+`docker/build-rootfs-buildx.sh` 支持 Ubuntu 24.04 noble 的 arm64 桌面。设置 `DESKTOP=1` 和 `OPENTINA_TARGET_BOARD=radxa_a7a` 或 `demo_aiot_a733_v3`。同时指定 `OPENTINA_MESA_DEBS_TAR_URL` 与 `OPENTINA_MESA_DEBS_TAR_SHA256`。地址支持 HTTPS 和本机绝对路径的 `file:///` URL。摘要为归档的 64 位十六进制 SHA-256。
+
+该路径默认使用第三方 xtradeb 仓库的 Chromium，更新来自同一仓库。显式指定 `OPENTINA_CHROMIUM_DEB_URL` 和摘要可覆盖此选择。
+
+未指定 Mesa 归档时沿用原构建配置。
+
+使用 [OpenTina Mesa](https://github.com/opentina-org/mesa) 为本发行版生成的六包归档。裁剪包不含 Mesa VA-API 驱动。构建脚本固定这六个包的 APT 优先级。更新时需提供新归档和摘要。安装若需卸载现有包，构建会停止。
+
 ## 其它
 
 - **`ubuntu/docker/`**：推荐在 x86 上用官方多架构 + `build-rootfs.sh` 构建；`Dockerfile` 为可选 CI 镜像。
