@@ -1,5 +1,6 @@
 [Unit]
 Description=OpenTina Weston compositor
+ConditionPathExists=!/run/opentina-native-x11
 # systemd-tmpfiles creates /tmp/.X11-unix (systemd ships x11.conf). Weston
 # segfaults rather than degrading if xwayland cannot bind there, so make the
 # ordering explicit instead of relying on it falling out of the dependency graph.

@@ -1,5 +1,6 @@
 [Unit]
 Description=OpenTina kiosk browser
+ConditionPathExists=!/run/opentina-native-x11
 After=opentina-weston.service
 Requires=opentina-weston.service
 # Give up instead of restart-looping when the browser cannot start at all.
